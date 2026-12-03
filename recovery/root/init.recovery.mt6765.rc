@@ -1,0 +1,61 @@
+import /vendor/etc/init/trustonic.rc
+import /vendor/etc/init/tee.rc
+import /vendor/etc/init/vendor.trustonic.tee@1.1-service.rc
+import /vendor/etc/init/android.hardware.keymaster@4.0-service.trustonic.rc
+import /vendor/etc/init/android.hardware.gatekeeper@1.0-service.rc
+
+on early-init
+    # MT6765 eMMC lives under platform/soc. Only needed if ueventd did not
+    # already create /dev/block/platform/bootdevice (symlink then fails harmlessly).
+    wait /dev/block/platform/soc/11230000.mmc 3
+    symlink /dev/block/platform/soc/11230000.mmc /dev/block/platform/bootdevice
+
+on init
+    # TWRP's own init.recovery.usb.rc builds the ConfigFS gadget (adb + MTP);
+    # we only tell it which UDC to use.
+    setprop sys.usb.configfs 1
+    setprop sys.usb.controller "musb-hdrc"
+    export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
+
+on post-fs
+    # Trustonic (mobicore) keeps its registry on persist, mounted at /mnt/vendor/persist
+    mkdir /mnt/vendor/persist 0771 system system
+    wait /dev/block/platform/bootdevice/by-name/persist 3
+    mount ext4 /dev/block/platform/bootdevice/by-name/persist /mnt/vendor/persist nosuid nodev noatime rw
+    mkdir /mnt/vendor/persist/mcRegistry 0771 system system
+
+on property:ro.crypto.state=encrypted && property:ro.crypto.type=file
+    install_keyring
+
+service keystore_auth /system/bin/keystore_auth
+    oneshot
+    user system
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+service keystore /system/bin/keystore /tmp/misc/keystore
+    user root
+    group root drmrpc readproc log
+    disabled
+    seclabel u:r:recovery:s0
+
+# Start order: mobicore -> TEE HAL -> keymaster -> gatekeeper
+# (names must match the "service" lines in /vendor/etc/init/*.rc)
+on property:hwservicemanager.ready=true
+    start mobicore
+
+on property:init.svc.mobicore=running
+    start tee-1-1
+
+on property:init.svc.tee-1-1=running
+    start vendor.keymaster-4-0-trustonic
+
+on property:init.svc.vendor.keymaster-4-0-trustonic=running
+    start vendor.gatekeeper-1-0
+
+on property:ro.crypto.fs_crypto_blkdev=*
+    stop vendor.gatekeeper-1-0
+    stop vendor.keymaster-4-0-trustonic
+    stop tee-1-1
+    stop mobicore

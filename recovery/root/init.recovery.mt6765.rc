@@ -4,25 +4,52 @@ import /vendor/etc/init/vendor.trustonic.tee@1.1-service.rc
 import /vendor/etc/init/android.hardware.keymaster@4.0-service.trustonic.rc
 import /vendor/etc/init/android.hardware.gatekeeper@1.0-service.rc
 
-on early-init
-    # MT6765 eMMC lives under platform/soc. Only needed if ueventd did not
-    # already create /dev/block/platform/bootdevice (symlink then fails harmlessly).
-    wait /dev/block/platform/soc/11230000.mmc 3
-    symlink /dev/block/platform/soc/11230000.mmc /dev/block/platform/bootdevice
-
 on init
-    # TWRP's own init.recovery.usb.rc builds the ConfigFS gadget (adb + MTP);
-    # we only tell it which UDC to use.
     setprop sys.usb.configfs 1
     setprop sys.usb.controller "musb-hdrc"
     export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
+    # Files that reach the ramdisk through GitHub web upload / zip lose their
+    # exec bit; init gets "Permission denied" on them. Force it here.
+    chmod 0755 /vendor/bin/mcDriverDaemon
+    chmod 0755 /vendor/bin/z35_mcregistry.sh
+    chmod 0755 /vendor/bin/hw/vendor.trustonic.tee@1.1-service
+    chmod 0755 /vendor/bin/hw/android.hardware.keymaster@4.0-service.trustonic
+    chmod 0755 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
+    mkdir /vendor/app 0755 root root
 
 on post-fs
-    # Trustonic (mobicore) keeps its registry on persist, mounted at /mnt/vendor/persist
+    # Trustonic (mobicore) keeps its registry on persist at /mnt/vendor/persist.
+    # init is the ONLY one that mounts persist. recovery.fstab points TWRP's
+    # /persist entry at this same mount point, so TWRP sees it as "already
+    # mounted" and never tries a second mount (that was the EBUSY).
     mkdir /mnt/vendor/persist 0771 system system
     wait /dev/block/platform/bootdevice/by-name/persist 3
     mount ext4 /dev/block/platform/bootdevice/by-name/persist /mnt/vendor/persist nosuid nodev noatime rw
     mkdir /mnt/vendor/persist/mcRegistry 0771 system system
+
+on boot
+    # TWRP's MTP uses the legacy f_mtp function (/dev/mtp_usb). The function must
+    # exist in the ConfigFS gadget before TWRP switches sys.usb.config to mtp,adb.
+    mkdir /config/usb_gadget/g1/functions/mtp.gs0
+    chmod 0660 /dev/mtp_usb
+    # mcDriverDaemon runs as system and needs its kernel nodes
+    chown system system /dev/mobicore
+    chmod 0660 /dev/mobicore
+    chown system system /dev/mobicore-user
+    chmod 0666 /dev/mobicore-user
+    chown system system /dev/t-base-tui
+    chmod 0660 /dev/t-base-tui
+    # Bind the real /vendor/app (drbin/tabin) in, then start mobicore
+    start z35_mcregistry
+
+# Mounts the real vendor partition read-only and exposes /vendor/app from it
+# (the ramdisk /vendor has no app/mcRegistry). It starts mobicore when done.
+service z35_mcregistry /vendor/bin/z35_mcregistry.sh
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:recovery:s0
 
 on property:ro.crypto.state=encrypted && property:ro.crypto.type=file
     install_keyring
@@ -40,11 +67,7 @@ service keystore /system/bin/keystore /tmp/misc/keystore
     disabled
     seclabel u:r:recovery:s0
 
-# Start order: mobicore -> TEE HAL -> keymaster -> gatekeeper
-# (names must match the "service" lines in /vendor/etc/init/*.rc)
-on property:hwservicemanager.ready=true
-    start mobicore
-
+# Start order: z35_mcregistry -> mobicore -> TEE HAL -> keymaster -> gatekeeper
 on property:init.svc.mobicore=running
     start tee-1-1
 

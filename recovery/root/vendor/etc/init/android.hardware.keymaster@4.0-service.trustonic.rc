@@ -3,3 +3,4 @@ service vendor.keymaster-4-0-trustonic /vendor/bin/hw/android.hardware.keymaster
     disabled
     user system
     group system drmrpc
+    seclabel u:r:recovery:s0

@@ -3,3 +3,4 @@ service tee-1-1 /vendor/bin/hw/vendor.trustonic.tee@1.1-service
     disabled
     user system
     group system
+    seclabel u:r:recovery:s0

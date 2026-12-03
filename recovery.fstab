@@ -1,17 +1,15 @@
 # mount point        fstype  device                                                    flags
 
-# Logical (dynamic) partitions inside super
-/system              ext4    system                                                    flags=display="System";logical
-/vendor              ext4    vendor                                                    flags=display="Vendor";logical
-/product             ext4    product                                                   flags=display="Product";logical
+# Logical (dynamic) partitions inside super (only system + vendor exist)
+/system              ext4    system                                                    flags=display="System";logical;fsflags="ro"
+/vendor              ext4    vendor                                                    flags=display="Vendor";logical;fsflags="ro"
 /system_image        emmc    system                                                    flags=display="System Image";backup=1;flashimg=1;logical
 /vendor_image        emmc    vendor                                                    flags=display="Vendor Image";backup=1;flashimg=1;logical
-/product_image       emmc    product                                                   flags=display="Product Image";backup=1;flashimg=1;logical
 /super               emmc    /dev/block/platform/bootdevice/by-name/super              flags=display="Super";backup=1;flashimg=1
 
 # Metadata + FBE v2 userdata
 /metadata            ext4    /dev/block/platform/bootdevice/by-name/md_udc             flags=display="Metadata";backup=1;wipeingui
-/data                ext4    /dev/block/platform/bootdevice/by-name/userdata           flags=fileencryption=aes-256-xts:aes-256-cts:v2,keydirectory=/metadata/vold/metadata_encryption
+/data                ext4    /dev/block/platform/bootdevice/by-name/userdata           flags=fileencryption=aes-256-xts:aes-256-cts:v2;keydirectory=/metadata/vold/metadata_encryption
 
 # Standard partitions
 /cache               ext4    /dev/block/platform/bootdevice/by-name/cache              flags=display="Cache";wipeingui
@@ -30,7 +28,7 @@
 /nvcfg               ext4    /dev/block/platform/bootdevice/by-name/nvcfg              flags=display="NVCfg";backup=1
 /protect_f           ext4    /dev/block/platform/bootdevice/by-name/protect1           flags=display="Protect_F";backup=1
 /protect_s           ext4    /dev/block/platform/bootdevice/by-name/protect2           flags=display="Protect_S";backup=1
-/persist             ext4    /dev/block/platform/bootdevice/by-name/persist            flags=display="Persist";backup=1
+/mnt/vendor/persist  ext4    /dev/block/platform/bootdevice/by-name/persist            flags=display="Persist";backupname="persist";backup=1
 /proinfo             emmc    /dev/block/platform/bootdevice/by-name/proinfo            flags=display="Proinfo";backup=1
 /seccfg              emmc    /dev/block/platform/bootdevice/by-name/seccfg             flags=display="Seccfg";backup=1
 /lk                  emmc    /dev/block/platform/bootdevice/by-name/lk                 flags=display="LK";backup=1

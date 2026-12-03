@@ -4,3 +4,4 @@ service vendor.gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-ser
     disabled
     user system
     group system
+    seclabel u:r:recovery:s0

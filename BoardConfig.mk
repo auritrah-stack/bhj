@@ -21,8 +21,6 @@ TARGET_BOARD_PLATFORM := mt6765
 TARGET_SCREEN_DENSITY := 260
 
 # Kernel (prebuilt only)
-# !! These offsets are the usual MT6765 values. Verify them against the stock
-# !! recovery.img (unpackbootimg / magiskboot unpack -h) and fix if they differ.
 BOARD_BOOTIMG_HEADER_VERSION := 2
 BOARD_KERNEL_BASE := 0x40078000
 BOARD_KERNEL_PAGESIZE := 2048
@@ -38,7 +36,6 @@ BOARD_MKBOOTIMG_ARGS += --ramdisk_offset $(BOARD_RAMDISK_OFFSET)
 BOARD_MKBOOTIMG_ARGS += --second_offset $(BOARD_SECOND_OFFSET)
 BOARD_MKBOOTIMG_ARGS += --tags_offset $(BOARD_KERNEL_TAGS_OFFSET)
 BOARD_MKBOOTIMG_ARGS += --dtb_offset $(BOARD_DTB_OFFSET)
-# prebuilt/kernel is a gzip-compressed arm64 Image
 BOARD_KERNEL_IMAGE_NAME := Image.gz
 
 TARGET_FORCE_PREBUILT_KERNEL := true
@@ -46,9 +43,6 @@ TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/kernel
 TARGET_PREBUILT_DTB := $(DEVICE_PATH)/prebuilt/dtb.img
 BOARD_MKBOOTIMG_ARGS += --dtb $(TARGET_PREBUILT_DTB)
 BOARD_PREBUILT_DTBOIMAGE := $(DEVICE_PATH)/prebuilt/dtbo.img
-# The stock bootloader loads dtbo from the dtbo partition, so it is NOT embedded
-# in recovery.img (saves space and avoids a header mismatch).
-# BOARD_INCLUDE_RECOVERY_DTBO := true
 
 # Partitions - recovery partition is exactly 32 MiB
 BOARD_FLASH_BLOCK_SIZE := 131072
@@ -70,12 +64,11 @@ BOARD_MAIN_SIZE := 4292870144
 BOARD_MAIN_PARTITION_LIST := system vendor
 BOARD_USES_METADATA_PARTITION := true
 
-# Fstab
+# Fstab & VINTF Manifest (fixes "failed to read default fstab" & TEE HIDL registration)
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery.fstab
+DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/recovery/root/vendor/etc/vintf/manifest.xml
 
-# Verified boot - the AVB footer pads recovery.img to exactly 33554432 bytes.
-# Flash vbmeta with verification disabled on the phone:
-#   fastboot --disable-verity --disable-verification flash vbmeta vbmeta.img
+# Verified boot
 BOARD_AVB_ENABLE := true
 BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3
 BOARD_AVB_RECOVERY_KEY_PATH := external/avb/test/data/testkey_rsa4096.pem
@@ -92,11 +85,10 @@ PLATFORM_VERSION := 16.1.0
 TW_INCLUDE_CRYPTO := true
 TW_INCLUDE_CRYPTO_FBE := true
 TW_INCLUDE_FBE_METADATA_DECRYPT := true
-# 2 = device launched with Android 11+ (fscrypt v2 policy)
 TW_USE_FSCRYPT_POLICY := 2
 TW_PREPARE_DATA_MEDIA_EARLY := true
 
-# Libraries the vendor Trustonic keymaster/gatekeeper HALs link against
+# Libraries the vendor Trustonic keymaster/gatekeeper/TEE HALs link against
 TARGET_RECOVERY_DEVICE_MODULES += \
     libkeymaster4 \
     libkeymaster41 \
@@ -142,13 +134,12 @@ TW_BRIGHTNESS_PATH := "/sys/class/leds/lcd-backlight/brightness"
 TW_MAX_BRIGHTNESS := 255
 TW_DEFAULT_BRIGHTNESS := 120
 
-# Storage / USB
-TW_MTP_DEVICE := /dev/mtp_usb
+# Storage / USB (DO NOT set TW_MTP_DEVICE so TWRP 11 uses ffs.mtp from init.recovery.usb.rc!)
 TW_NO_USB_STORAGE := true
 TW_EXTERNAL_STORAGE_PATH := "/external_sd"
 TW_EXTERNAL_STORAGE_MOUNT_POINT := "external_sd"
 
-# Full feature set (all small) - fastbootd, exFAT/NTFS, resetprop, ramdisk repack
+# Full feature set
 TW_INCLUDE_FASTBOOTD := true
 TW_INCLUDE_NTFS_3G := true
 TW_INCLUDE_FUSE_EXFAT := true

@@ -1,0 +1,44 @@
+bhj TWRP fixes - how to apply
+=============================
+
+1. Extract this zip into the TOP folder of your bhj repo.
+   The paths are the same as in the repo. Say yes to overwrite.
+
+2. Delete one old file:
+   rm recovery/root/vendor/bin/z35_mcregistry.sh
+
+3. Build and test. Then commit:
+   git add -A
+   git commit -m "Fix MTP, internal storage 0MB and /data mount"
+
+Files in the zip
+----------------
+M  README.md                            notes the fixes
+M  recovery/root/init.recovery.mt6765.rc  crypto props, mcRegistry in ramdisk, TEE start order
+A  recovery/root/init.recovery.usb.rc     new MTK USB gadget + functionfs MTP rules
+A  recovery/root/vendor/app/mcRegistry/   24 Trustonic files from your stock vendor image
+D  recovery/root/vendor/bin/z35_mcregistry.sh  (delete by hand, step 2)
+
+What each fix does
+------------------
+MTP:
+  init.recovery.usb.rc sets up the musb gadget and the ffs.mtp function.
+  It mounts functionfs at /dev/usb-ffs/mtp and publishes sys.usb.state.
+  TWRP 11 MTP opens /dev/usb-ffs/mtp/ep0, so MTP now starts.
+  The old sys.usb.config hacks and /dev/mtp_usb start are gone.
+
+Internal storage shows 0 MB:
+  The mcRegistry folder now lives in the recovery ramdisk.
+  trustonic.rc finds its files and the TEE/keymaster chain starts.
+  Storage size reads correct when TEE and crypto come up.
+
+/data does not mount:
+  init.recovery.mt6765.rc sets:
+    ro.product.first_api_level = 30
+    ro.crypto.dm_default_key.options_format.version = 2
+  TWRP 11 then uses the FBEv2 metadata options, the same as your stock
+  Android 11. With v1 the metadata decrypt fails and /data never mounts.
+
+Not verified
+------------
+Nothing was built or flashed. Test on the device after you build.

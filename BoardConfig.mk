@@ -64,7 +64,7 @@ BOARD_MAIN_SIZE := 4292870144
 BOARD_MAIN_PARTITION_LIST := system vendor
 BOARD_USES_METADATA_PARTITION := true
 
-# Fstab & VINTF Manifest (fixes "failed to read default fstab" & TEE HIDL registration)
+# Fstab & VINTF Manifest
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery.fstab
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/recovery/root/vendor/etc/vintf/manifest.xml
 
@@ -114,7 +114,9 @@ TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
     $(TARGET_OUT_SHARED_LIBRARIES)/libhidlmemory.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.keymaster@3.0.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.keymaster@4.0.so \
-    $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.gatekeeper@1.0.so
+    $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.gatekeeper@1.0.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/android.hidl.memory@1.0.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/android.hidl.allocator@1.0.so
 
 # TWRP core
 TW_THEME := portrait_hdpi
@@ -134,7 +136,7 @@ TW_BRIGHTNESS_PATH := "/sys/class/leds/lcd-backlight/brightness"
 TW_MAX_BRIGHTNESS := 255
 TW_DEFAULT_BRIGHTNESS := 120
 
-# Storage / USB (DO NOT set TW_MTP_DEVICE so TWRP 11 uses ffs.mtp from init.recovery.usb.rc!)
+# Storage / USB (uses ffs.mtp from init.recovery.usb.rc)
 TW_NO_USB_STORAGE := true
 TW_EXTERNAL_STORAGE_PATH := "/external_sd"
 TW_EXTERNAL_STORAGE_MOUNT_POINT := "external_sd"

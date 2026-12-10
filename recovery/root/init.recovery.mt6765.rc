@@ -4,52 +4,32 @@ import /vendor/etc/init/vendor.trustonic.tee@1.1-service.rc
 import /vendor/etc/init/android.hardware.keymaster@4.0-service.trustonic.rc
 import /vendor/etc/init/android.hardware.gatekeeper@1.0-service.rc
 
+# Stock ROM is Android 11. TWRP uses this for the FBEv2 metadata options.
+on early-init
+    setprop ro.product.first_api_level 30
+    setprop ro.crypto.dm_default_key.options_format.version 2
+
 on init
-    setprop sys.usb.configfs 1
-    setprop sys.usb.controller "musb-hdrc"
     export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
-    # Files that reach the ramdisk through GitHub web upload / zip lose their
-    # exec bit; init gets "Permission denied" on them. Force it here.
     chmod 0755 /vendor/bin/mcDriverDaemon
-    chmod 0755 /vendor/bin/z35_mcregistry.sh
     chmod 0755 /vendor/bin/hw/vendor.trustonic.tee@1.1-service
     chmod 0755 /vendor/bin/hw/android.hardware.keymaster@4.0-service.trustonic
     chmod 0755 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
-    mkdir /vendor/app 0755 root root
 
 on post-fs
-    # Trustonic (mobicore) keeps its registry on persist at /mnt/vendor/persist.
-    # init is the ONLY one that mounts persist. recovery.fstab points TWRP's
-    # /persist entry at this same mount point, so TWRP sees it as "already
-    # mounted" and never tries a second mount (that was the EBUSY).
     mkdir /mnt/vendor/persist 0771 system system
     wait /dev/block/platform/bootdevice/by-name/persist 3
     mount ext4 /dev/block/platform/bootdevice/by-name/persist /mnt/vendor/persist nosuid nodev noatime rw
     mkdir /mnt/vendor/persist/mcRegistry 0771 system system
 
 on boot
-    # TWRP's MTP uses the legacy f_mtp function (/dev/mtp_usb). The function must
-    # exist in the ConfigFS gadget before TWRP switches sys.usb.config to mtp,adb.
-    mkdir /config/usb_gadget/g1/functions/mtp.gs0
-    chmod 0660 /dev/mtp_usb
-    # mcDriverDaemon runs as system and needs its kernel nodes
     chown system system /dev/mobicore
     chmod 0660 /dev/mobicore
     chown system system /dev/mobicore-user
     chmod 0666 /dev/mobicore-user
     chown system system /dev/t-base-tui
     chmod 0660 /dev/t-base-tui
-    # Bind the real /vendor/app (drbin/tabin) in, then start mobicore
-    start z35_mcregistry
-
-# Mounts the real vendor partition read-only and exposes /vendor/app from it
-# (the ramdisk /vendor has no app/mcRegistry). It starts mobicore when done.
-service z35_mcregistry /vendor/bin/z35_mcregistry.sh
-    user root
-    group root
-    oneshot
-    disabled
-    seclabel u:r:recovery:s0
+    start mobicore
 
 on property:ro.crypto.state=encrypted && property:ro.crypto.type=file
     install_keyring
@@ -67,7 +47,6 @@ service keystore /system/bin/keystore /tmp/misc/keystore
     disabled
     seclabel u:r:recovery:s0
 
-# Start order: z35_mcregistry -> mobicore -> TEE HAL -> keymaster -> gatekeeper
 on property:init.svc.mobicore=running
     start tee-1-1
 
@@ -76,9 +55,3 @@ on property:init.svc.tee-1-1=running
 
 on property:init.svc.vendor.keymaster-4-0-trustonic=running
     start vendor.gatekeeper-1-0
-
-on property:ro.crypto.fs_crypto_blkdev=*
-    stop vendor.gatekeeper-1-0
-    stop vendor.keymaster-4-0-trustonic
-    stop tee-1-1
-    stop mobicore

@@ -1,43 +1,29 @@
 # MT6765 USB gadget for TWRP 11.
-#
-# TWRP 11 uses the functionfs MTP transport (libtwrpmtp-ffs): it opens
-# /dev/usb-ffs/mtp/ep0 and writes the MTP descriptors there. The old device
-# tree only created the legacy kernel function (mtp.gs0) and had no
-# sys.usb.config=mtp,adb rule at all, so TWRP logged
-#     [MTP] could not open MTP driver
-# and the gadget was left with no UDC: MTP never appeared on the PC.
 
 on early-init
-    # Let the MediaTek musb driver finish its own init before the gadget is used
     write /sys/module/musb_hdrc/parameters/kernel_init_done 1
 
 on init
     setprop sys.usb.configfs 1
     setprop sys.usb.controller "musb-hdrc"
     setprop vendor.usb.controller "musb-hdrc"
-    # MTK kernel: use the sync MTP path (stock recovery does the same)
     setprop sys.usb.ffs.aio_compat 1
     setprop vendor.usb.acm_cnt 0
     setprop vendor.usb.acm_enable 0
 
-# TWRP's init.rc mounts configfs and creates /config/usb_gadget/g1 in "fs",
-# so all gadget writing is done from "post-fs".
 on post-fs
     write /config/usb_gadget/g1/bcdDevice 0x0223
     write /config/usb_gadget/g1/bcdUSB 0x0200
     write /config/usb_gadget/g1/os_desc/use 1
     write /config/usb_gadget/g1/os_desc/b_vendor_code 0x1
     write /config/usb_gadget/g1/os_desc/qw_sign "MSFT100"
-    # The functionfs instance must exist before functionfs is mounted.
     mkdir /config/usb_gadget/g1/functions/ffs.mtp
     mkdir /dev/usb-ffs/mtp 0770 shell shell
     mount functionfs mtp /dev/usb-ffs/mtp rmode=0770,fmode=0660,uid=2000,gid=2000
 
 on boot
-    # Stock recovery does this too; 2 = CDP instead of SDP.
     write /sys/class/udc/musb-hdrc/device/cmode 2
 
-# Detach and drop every old function link before a new mode is built.
 on property:sys.usb.config=none && property:sys.usb.configfs=1
     write /config/usb_gadget/g1/UDC "none"
     rm /config/usb_gadget/g1/configs/b.1/f1
@@ -45,30 +31,24 @@ on property:sys.usb.config=none && property:sys.usb.configfs=1
     rm /config/usb_gadget/g1/configs/b.1/f3
     setprop sys.usb.state ${sys.usb.config}
 
-# MTP + adb: this is the mode TWRP asks for when MTP is switched on.
+# MTP + adb: start adbd first, then bind UDC once both adb & mtp endpoints are ready
 on property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
+    start adbd
+
+on property:sys.usb.ffs.ready=1 && property:sys.usb.ffs.mtp.ready=1 && property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
     write /config/usb_gadget/g1/UDC "none"
     rm /config/usb_gadget/g1/configs/b.1/f1
     rm /config/usb_gadget/g1/configs/b.1/f2
-    # TWRP writes Google's IDs first, but its "none" handler runs afterwards
-    # and would put MediaTek's 0x0E8D back. Pin the IDs here.
     write /config/usb_gadget/g1/idVendor 0x18D1
     write /config/usb_gadget/g1/idProduct 0x4EE2
     write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "mtp_adb"
     symlink /config/usb_gadget/g1/functions/ffs.mtp /config/usb_gadget/g1/configs/b.1/f1
     symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f2
-    setprop sys.usb.state ${sys.usb.config}
-    start adbd
-
-# Bind the UDC only after TWRP wrote the MTP descriptors (MtpDescriptors.cpp
-# sets sys.usb.ffs.mtp.ready=1). Binding earlier gives the host a device with
-# no MTP endpoints.
-on property:sys.usb.ffs.mtp.ready=1 && property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
     write /config/usb_gadget/g1/UDC ${sys.usb.controller}
     setprop sys.usb.state ${sys.usb.config}
 
 # MTP only
-on property:sys.usb.config=mtp && property:sys.usb.configfs=1
+on property:sys.usb.ffs.mtp.ready=1 && property:sys.usb.config=mtp && property:sys.usb.configfs=1
     write /config/usb_gadget/g1/UDC "none"
     rm /config/usb_gadget/g1/configs/b.1/f1
     rm /config/usb_gadget/g1/configs/b.1/f2
@@ -76,21 +56,16 @@ on property:sys.usb.config=mtp && property:sys.usb.configfs=1
     write /config/usb_gadget/g1/idProduct 0x4EE1
     write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "mtp"
     symlink /config/usb_gadget/g1/functions/ffs.mtp /config/usb_gadget/g1/configs/b.1/f1
-    setprop sys.usb.state ${sys.usb.config}
-
-on property:sys.usb.ffs.mtp.ready=1 && property:sys.usb.config=mtp && property:sys.usb.configfs=1
     write /config/usb_gadget/g1/UDC ${sys.usb.controller}
     setprop sys.usb.state ${sys.usb.config}
 
-# Back to adb: TWRP's own adb rule cannot relink f1 while mtp,adb is active,
-# so clear the links first. Its rule then binds the UDC when adbd is ready.
+# Back to adb
 on property:sys.usb.config=adb && property:sys.usb.configfs=1
     write /config/usb_gadget/g1/UDC "none"
     rm /config/usb_gadget/g1/configs/b.1/f1
     rm /config/usb_gadget/g1/configs/b.1/f2
 
-# adb sideload: publish sys.usb.state, otherwise TWRP blocks forever on
-# "closing adb sideload" (SetUsbConfig waits for the property).
+# adb sideload
 on property:sys.usb.config=sideload && property:sys.usb.configfs=1
     write /config/usb_gadget/g1/UDC "none"
     rm /config/usb_gadget/g1/configs/b.1/f1

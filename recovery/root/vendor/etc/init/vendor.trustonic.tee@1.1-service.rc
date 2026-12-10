@@ -1,6 +1,6 @@
 service tee-1-1 /vendor/bin/hw/vendor.trustonic.tee@1.1-service
     class hal
     disabled
-    user system
-    group system
+    user root
+    group root
     seclabel u:r:recovery:s0

@@ -16,7 +16,6 @@ on init
     chmod 0755 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
 
 on post-fs
-    # Mount persist and nvcfg using the actual /dev/block/by-name/ symlinks
     mkdir /mnt/vendor/persist 0771 system system
     wait /dev/block/by-name/persist 5
     mount ext4 /dev/block/by-name/persist /mnt/vendor/persist nosuid nodev noatime rw
@@ -29,11 +28,11 @@ on post-fs
     mount ext4 /dev/block/by-name/nvcfg /mnt/vendor/nvcfg nosuid nodev noatime rw
 
 on boot
-    chown system system /dev/mobicore
+    chown root root /dev/mobicore
     chmod 0660 /dev/mobicore
-    chown system system /dev/mobicore-user
+    chown root root /dev/mobicore-user
     chmod 0666 /dev/mobicore-user
-    chown system system /dev/t-base-tui
+    chown root root /dev/t-base-tui
     chmod 0660 /dev/t-base-tui
     start mobicore
 
@@ -53,6 +52,7 @@ service keystore /system/bin/keystore /tmp/misc/keystore
     disabled
     seclabel u:r:recovery:s0
 
+# Start order: mobicore -> TEE HAL -> keymaster -> gatekeeper
 on property:init.svc.mobicore=running
     start tee-1-1
 

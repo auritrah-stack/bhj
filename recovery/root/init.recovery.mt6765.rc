@@ -53,7 +53,6 @@ service keystore /system/bin/keystore /tmp/misc/keystore
     disabled
     seclabel u:r:recovery:s0
 
-# Start order: mobicore -> TEE HAL -> keymaster -> gatekeeper
 on property:init.svc.mobicore=running
     start tee-1-1
 

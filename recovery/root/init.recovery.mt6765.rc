@@ -4,46 +4,37 @@ import /vendor/etc/init/vendor.trustonic.tee@1.1-service.rc
 import /vendor/etc/init/android.hardware.keymaster@4.0-service.trustonic.rc
 import /vendor/etc/init/android.hardware.gatekeeper@1.0-service.rc
 
-# The stock ROM is Android 11 (ro.product.first_api_level=30 in the stock
-# prop.default and in /vendor/build.prop). TWRP 11 reads this value to choose
-# the FBEv2 metadata key options and the fscrypt filenames mode. When it is
-# missing TWRP falls back to the pre-Android-11 defaults: it builds the
-# dm-default-key device for /data with the wrong format and /data is never
-# mounted. That is the "data not mounting" bug, and it is also why Internal
-# Storage shows 0 MB (TWRP takes that size from the mounted /data).
 on early-init
     setprop ro.product.first_api_level 30
     setprop ro.crypto.dm_default_key.options_format.version 2
 
 on init
     export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
-    # Files that reach the ramdisk through GitHub web upload / zip lose their
-    # exec bit; init gets "Permission denied" on them. Force it here.
     chmod 0755 /vendor/bin/mcDriverDaemon
     chmod 0755 /vendor/bin/hw/vendor.trustonic.tee@1.1-service
     chmod 0755 /vendor/bin/hw/android.hardware.keymaster@4.0-service.trustonic
     chmod 0755 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
 
 on post-fs
-    # Trustonic (mobicore) keeps its registry on persist at /mnt/vendor/persist.
-    # init is the ONLY one that mounts persist. recovery.fstab points TWRP's
-    # /persist entry at this same mount point, so TWRP sees it as "already
-    # mounted" and never tries a second mount (that was the EBUSY).
+    # Mount persist and nvcfg using the actual /dev/block/by-name/ symlinks
     mkdir /mnt/vendor/persist 0771 system system
-    wait /dev/block/platform/bootdevice/by-name/persist 3
-    mount ext4 /dev/block/platform/bootdevice/by-name/persist /mnt/vendor/persist nosuid nodev noatime rw
+    wait /dev/block/by-name/persist 5
+    mount ext4 /dev/block/by-name/persist /mnt/vendor/persist nosuid nodev noatime rw
     mkdir /mnt/vendor/persist/mcRegistry 0771 system system
+    chown system system /mnt/vendor/persist/mcRegistry
+    chmod 0771 /mnt/vendor/persist/mcRegistry
+
+    mkdir /mnt/vendor/nvcfg 0771 system system
+    wait /dev/block/by-name/nvcfg 5
+    mount ext4 /dev/block/by-name/nvcfg /mnt/vendor/nvcfg nosuid nodev noatime rw
 
 on boot
-    # mcDriverDaemon runs as system and needs its kernel nodes
     chown system system /dev/mobicore
     chmod 0660 /dev/mobicore
     chown system system /dev/mobicore-user
     chmod 0666 /dev/mobicore-user
     chown system system /dev/t-base-tui
     chmod 0660 /dev/t-base-tui
-    # /vendor/app/mcRegistry (the .drbin drivers) is part of this ramdisk, so
-    # mobicore does not need the vendor partition any more.
     start mobicore
 
 on property:ro.crypto.state=encrypted && property:ro.crypto.type=file
@@ -62,7 +53,6 @@ service keystore /system/bin/keystore /tmp/misc/keystore
     disabled
     seclabel u:r:recovery:s0
 
-# Start order: mobicore -> TEE HAL -> keymaster -> gatekeeper
 on property:init.svc.mobicore=running
     start tee-1-1
 

@@ -5,7 +5,6 @@ import /vendor/etc/init/android.hardware.keymaster@4.0-service.trustonic.rc
 import /vendor/etc/init/android.hardware.gatekeeper@1.0-service.rc
 
 on early-init
-    symlink /dev/block/platform/11230000.mmc /dev/block/platform/bootdevice
     setprop ro.product.first_api_level 30
     setprop ro.crypto.dm_default_key.options_format.version 2
 
@@ -18,15 +17,15 @@ on init
 
 on post-fs
     mkdir /mnt/vendor/persist 0771 system system
-    wait /dev/block/by-name/persist 5
-    mount ext4 /dev/block/by-name/persist /mnt/vendor/persist nosuid nodev noatime rw
+    wait /dev/block/platform/bootdevice/by-name/persist 5
+    mount ext4 /dev/block/platform/bootdevice/by-name/persist /mnt/vendor/persist nosuid nodev noatime rw
     mkdir /mnt/vendor/persist/mcRegistry 0771 system system
     chown system system /mnt/vendor/persist/mcRegistry
     chmod 0771 /mnt/vendor/persist/mcRegistry
 
     mkdir /mnt/vendor/nvcfg 0771 system system
-    wait /dev/block/by-name/nvcfg 5
-    mount ext4 /dev/block/by-name/nvcfg /mnt/vendor/nvcfg nosuid nodev noatime rw
+    wait /dev/block/platform/bootdevice/by-name/nvcfg 5
+    mount ext4 /dev/block/platform/bootdevice/by-name/nvcfg /mnt/vendor/nvcfg nosuid nodev noatime rw
 
 on boot
     chown root root /dev/mobicore

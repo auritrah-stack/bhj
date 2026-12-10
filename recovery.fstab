@@ -9,7 +9,7 @@
 
 # Metadata + FBE v2 userdata (matches stock inlinecrypt + ext4)
 /metadata            ext4    /dev/block/by-name/md_udc                  flags=display="Metadata";backup=1;wipeingui
-/data                ext4    /dev/block/by-name/userdata                flags=fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized;keydirectory=/metadata/vold/metadata_encryption;fsverity
+/data                ext4    /dev/block/by-name/userdata                flags=fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized;keydirectory=/metadata/vold/metadata_encryption
 
 # Standard partitions
 /cache               ext4    /dev/block/by-name/cache                   flags=display="Cache";wipeingui

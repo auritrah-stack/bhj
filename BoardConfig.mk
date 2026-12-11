@@ -63,11 +63,12 @@ TARGET_USERIMAGES_USE_F2FS := true
 BOARD_SUPER_PARTITION_SIZE := 4294967296
 BOARD_SUPER_PARTITION_GROUPS := main
 BOARD_MAIN_SIZE := 4292870144
-BOARD_MAIN_PARTITION_LIST := system vendor product
+BOARD_MAIN_PARTITION_LIST := system vendor product product
 BOARD_USES_METADATA_PARTITION := true
 
 # Fstab & VINTF Manifest
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery.fstab
+DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/recovery/root/vendor/etc/vintf/manifest.xml
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/recovery/root/vendor/etc/vintf/manifest.xml
 
 # Verified boot
@@ -105,6 +106,7 @@ TARGET_RECOVERY_DEVICE_MODULES += \
     android.hardware.gatekeeper@1.0 \
     android.hidl.memory@1.0 \
     android.hidl.memory.token@1.0 \
+    android.hidl.memory.token@1.0 \
     android.hidl.allocator@1.0
 
 TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
@@ -119,6 +121,7 @@ TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.keymaster@4.0.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.gatekeeper@1.0.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hidl.memory@1.0.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/android.hidl.memory.token@1.0.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hidl.memory.token@1.0.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hidl.allocator@1.0.so
 

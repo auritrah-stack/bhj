@@ -4,6 +4,7 @@
 /system              ext4    system                                                    flags=display="System";logical;fsflags="ro"
 /vendor              ext4    vendor                                                    flags=display="Vendor";logical;fsflags="ro"
 /product             ext4    product                                                   flags=display="Product";logical;fsflags="ro"
+/product             ext4    product                                                   flags=display="Product";logical;fsflags="ro"
 /system_image        emmc    system                                                    flags=display="System Image";backup=1;flashimg=1;logical
 /vendor_image        emmc    vendor                                                    flags=display="Vendor Image";backup=1;flashimg=1;logical
 /product_image       emmc    product                                                   flags=display="Product Image";backup=1;flashimg=1;logical
@@ -11,7 +12,7 @@
 
 # Metadata + FBE v2 userdata (matches stock inlinecrypt + ext4)
 /metadata            ext4    /dev/block/platform/bootdevice/by-name/md_udc             flags=display="Metadata";backup=1;wipeingui
-/data                ext4    /dev/block/platform/bootdevice/by-name/userdata           flags=fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized;keydirectory=/metadata/vold/metadata_encryption
+/data                ext4    /dev/block/platform/bootdevice/by-name/userdata           flags=fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized+inlinecrypt_optimized;keydirectory=/metadata/vold/metadata_encryption
 
 # Standard partitions
 /cache               ext4    /dev/block/platform/bootdevice/by-name/cache              flags=display="Cache";wipeingui

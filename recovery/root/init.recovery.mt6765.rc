@@ -6,10 +6,13 @@ import /vendor/etc/init/android.hardware.gatekeeper@1.0-service.rc
 
 on early-init
     setprop ro.product.first_api_level 30
-    setprop ro.crypto.dm_default_key.options_format.version 2
+    setprop ro.crypto.uses_fs_ioc_add_encryption_key true
+    setprop ro.crypto.volume.filenames_mode aes-256-cts
 
 on init
     export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
+    chmod 0644 /system/lib64/android.hidl.memory.token@1.0.so
+    chmod 0644 /vendor/lib64/vendor.trustonic.tee.tui@1.0.so
     chmod 0755 /vendor/bin/mcDriverDaemon
     chmod 0755 /vendor/bin/hw/vendor.trustonic.tee@1.1-service
     chmod 0755 /vendor/bin/hw/android.hardware.keymaster@4.0-service.trustonic

@@ -104,6 +104,7 @@ TARGET_RECOVERY_DEVICE_MODULES += \
     android.hardware.keymaster@4.0 \
     android.hardware.gatekeeper@1.0 \
     android.hidl.memory@1.0 \
+    android.hidl.memory.token@1.0 \
     android.hidl.allocator@1.0
 
 TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
@@ -118,6 +119,7 @@ TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.keymaster@4.0.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.gatekeeper@1.0.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hidl.memory@1.0.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/android.hidl.memory.token@1.0.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hidl.allocator@1.0.so
 
 # TWRP core
@@ -138,7 +140,8 @@ TW_BRIGHTNESS_PATH := "/sys/class/leds/lcd-backlight/brightness"
 TW_MAX_BRIGHTNESS := 255
 TW_DEFAULT_BRIGHTNESS := 120
 
-# Storage / USB (uses ffs.mtp from init.recovery.usb.rc)
+# Storage / USB (uses kernel mtp.gs0 -> /dev/mtp_usb)
+TW_MTP_DEVICE := /dev/mtp_usb
 TW_NO_USB_STORAGE := true
 TW_EXTERNAL_STORAGE_PATH := "/external_sd"
 TW_EXTERNAL_STORAGE_MOUNT_POINT := "external_sd"

@@ -144,6 +144,8 @@ TW_DEFAULT_BRIGHTNESS := 120
 
 # Storage / USB (stock kernel exposes configfs function mtp.gs0 -> /dev/mtp_usb, NOT ffs.mtp)
 TW_MTP_DEVICE := /dev/mtp_usb
+# This device uses a custom MediaTek ConfigFS gadget (mtp.gs0 + ffs.adb).
+TW_EXCLUDE_DEFAULT_USB_INIT := true
 TW_NO_USB_STORAGE := true
 TW_EXTERNAL_STORAGE_PATH := "/external_sd"
 TW_EXTERNAL_STORAGE_MOUNT_POINT := "external_sd"

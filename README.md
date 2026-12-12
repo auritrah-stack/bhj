@@ -18,14 +18,15 @@ then `fastboot flash recovery recovery.img`.
 ## Trustonic chain
 mobicore -> tee-1-1 -> keymaster -> gatekeeper (all `user root`, `seclabel u:r:recovery:s0`).
 `/mnt/vendor/persist` and `/mnt/vendor/nvcfg` are mounted by init before `start mobicore`,
-so the TWRP fstab uses those same mount points. VINTF manifest is in both
-`recovery/root/vendor/etc/vintf/` and `recovery/root/system/etc/vintf/`.
+so the TWRP fstab uses those same mount points. The device VINTF manifest is in
+`recovery/root/vendor/etc/vintf/`. The system-side VINTF files, if any, must be
+framework manifests rather than duplicate device manifests.
 `android.hidl.memory.token@1.0.so` (VNDK v30) is shipped in `recovery/root/system/lib64/`
 and is intentionally NOT in `TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES`.
 
-## Missing binary
-`libMcGatekeeper.so` is not in the tree. Pull it from the phone:
-`adb pull /vendor/lib64/hw/libMcGatekeeper.so recovery/root/vendor/lib64/hw/`
+## Trustonic binaries
+`libMcGatekeeper.so` is already included at
+`recovery/root/vendor/lib64/hw/libMcGatekeeper.so`; no additional pull is required.
 
 ## Not verified
 Nothing here has been built or flashed.

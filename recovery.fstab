@@ -11,8 +11,8 @@
 
 # Metadata (md_udc = mmcblk0p10, mounted at /metadata on stock) + FBE v2 userdata.
 # No wipeingui on /metadata: wiping it deletes the FBE/metadata keys.
-/metadata            ext4    /dev/block/platform/bootdevice/by-name/md_udc             flags=display="Metadata";backup=1
-/data                ext4    /dev/block/platform/bootdevice/by-name/userdata           flags=fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized;keydirectory=/metadata/vold/metadata_encryption
+/metadata            ext4    /dev/block/platform/bootdevice/by-name/md_udc             flags=display="Metadata";backup=1;wait
+/data                ext4    /dev/block/platform/bootdevice/by-name/userdata           flags=fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt;keydirectory=/metadata/vold/metadata_encryption
 
 # Standard partitions
 /cache               ext4    /dev/block/platform/bootdevice/by-name/cache              flags=display="Cache";wipeingui

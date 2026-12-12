@@ -20,7 +20,7 @@ PRODUCT_DEVICE := Z35
 PRODUCT_NAME := twrp_Z35
 PRODUCT_BRAND := Symphony
 PRODUCT_MODEL := Z35
-PRODUCT_MANUFACTURER := symphony
+PRODUCT_MANUFACTURER := Symphony
 PRODUCT_PLATFORM := mt6765
 
 # Copy these from the stock build.prop (ro.build.description / ro.build.fingerprint)

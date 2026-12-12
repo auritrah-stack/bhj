@@ -1,7 +1,10 @@
 # MediaTek musb ConfigFS gadget for TWRP 11 (Symphony Z35).
-# Stock kernel exposes configfs functions mtp.gs0 + ffs.adb (NOT ffs.mtp), so MTP uses
-# the legacy /dev/mtp_usb node (TW_MTP_DEVICE in BoardConfig.mk). ids/strings match the
-# stock /vendor/etc/init/hw/init.mt6765.usb.rc.
+# The live audit confirms configfs mounted at /config, UDC musb-hdrc, and
+# FunctionFS ADB mounted at /dev/usb-ffs/adb. It also shows legacy
+# /sys/class/android_usb functions f_mtp, f_midi, and f_audio_source.
+# The audit did not enumerate /config/usb_gadget/functions, so mtp.gs0 and the
+# /dev/mtp_usb MTP path remain assumptions that require direct device verification.
+# ids/strings match the active stock ADB USB identity (VID 0x0E8D, PID 0x201C).
 # Rule for every mode switch: unbind the UDC first, then touch adbd and the f* links,
 # then rebind. Binding while adbd has not opened ep0 gives "Device or resource busy".
 
@@ -43,8 +46,7 @@ on post-fs
     mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000
 
 on boot
-    # MTK musb: charger-only -> data (SDP) mode. The stock rc only does this when
-    # ro.debuggable=0, which never happens on a TWRP build.
+    # MTK musb: charger-only -> data (SDP) mode.
     write /sys/class/udc/musb-hdrc/device/cmode 2
 
 # ---- none ----

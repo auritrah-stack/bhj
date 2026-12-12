@@ -57,7 +57,7 @@ TARGET_COPY_OUT_VENDOR := vendor
 TARGET_COPY_OUT_PRODUCT := product
 TARGET_USES_MKE2FS := true
 TARGET_USERIMAGES_USE_EXT4 := true
-# (no f2fs: the stock kernel has CONFIG_F2FS_FS disabled)
+# The live filesystem list does not expose f2fs.
 
 # Dynamic partitions (super = 4294967296 bytes: system + vendor + product)
 BOARD_SUPER_PARTITION_SIZE := 4294967296
@@ -81,7 +81,8 @@ BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 1
 
 # Security patch / fake platform version (needed for decryption on any ROM)
 PLATFORM_SECURITY_PATCH := 2099-12-31
-VENDOR_SECURITY_PATCH := 2021-08-01
+# Matches the live device's ro.vendor.build.security_patch.
+VENDOR_SECURITY_PATCH := 2021-10-05
 PLATFORM_VERSION := 16.1.0
 
 # Crypto (FBE v2 + metadata, Trustonic TEE)
@@ -143,9 +144,11 @@ TW_BRIGHTNESS_PATH := "/sys/class/leds/lcd-backlight/brightness"
 TW_MAX_BRIGHTNESS := 255
 TW_DEFAULT_BRIGHTNESS := 120
 
-# Storage / USB (stock kernel exposes configfs function mtp.gs0 -> /dev/mtp_usb, NOT ffs.mtp)
+# Storage / USB
+# The live audit confirms configfs at /config, UDC musb-hdrc, and FunctionFS ADB.
+# It does not enumerate configfs functions; the MTP setup below still assumes
+# mtp.gs0 and /dev/mtp_usb and needs direct verification on the phone.
 TW_MTP_DEVICE := /dev/mtp_usb
-# This device uses a custom MediaTek ConfigFS gadget (mtp.gs0 + ffs.adb).
 TW_EXCLUDE_DEFAULT_USB_INIT := true
 TW_NO_USB_STORAGE := true
 TW_EXTERNAL_STORAGE_PATH := "/external_sd"

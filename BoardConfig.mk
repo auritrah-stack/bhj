@@ -57,18 +57,17 @@ TARGET_COPY_OUT_VENDOR := vendor
 TARGET_COPY_OUT_PRODUCT := product
 TARGET_USES_MKE2FS := true
 TARGET_USERIMAGES_USE_EXT4 := true
-TARGET_USERIMAGES_USE_F2FS := true
+# (no f2fs: the stock kernel has CONFIG_F2FS_FS disabled)
 
 # Dynamic partitions (super = 4294967296 bytes: system + vendor + product)
 BOARD_SUPER_PARTITION_SIZE := 4294967296
 BOARD_SUPER_PARTITION_GROUPS := main
 BOARD_MAIN_SIZE := 4292870144
-BOARD_MAIN_PARTITION_LIST := system vendor product product
+BOARD_MAIN_PARTITION_LIST := system vendor product
 BOARD_USES_METADATA_PARTITION := true
 
 # Fstab & VINTF Manifest
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery.fstab
-DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/recovery/root/vendor/etc/vintf/manifest.xml
 DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/recovery/root/vendor/etc/vintf/manifest.xml
 
 # Verified boot
@@ -106,9 +105,11 @@ TARGET_RECOVERY_DEVICE_MODULES += \
     android.hardware.gatekeeper@1.0 \
     android.hidl.memory@1.0 \
     android.hidl.memory.token@1.0 \
-    android.hidl.memory.token@1.0 \
     android.hidl.allocator@1.0
 
+# NOTE: android.hidl.memory.token@1.0.so is a VNDK v30 library. The build does not
+# put it in $(TARGET_OUT_SHARED_LIBRARIES), so it must NOT be in the relink list.
+# The ramdisk copy lives in recovery/root/system/lib64/ (keep it there).
 TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
     $(TARGET_OUT_SHARED_LIBRARIES)/libkeymaster4.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/libkeymaster41.so \
@@ -121,8 +122,6 @@ TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.keymaster@4.0.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.gatekeeper@1.0.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hidl.memory@1.0.so \
-    $(TARGET_OUT_SHARED_LIBRARIES)/android.hidl.memory.token@1.0.so \
-    $(TARGET_OUT_SHARED_LIBRARIES)/android.hidl.memory.token@1.0.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/android.hidl.allocator@1.0.so
 
 # TWRP core
@@ -143,7 +142,7 @@ TW_BRIGHTNESS_PATH := "/sys/class/leds/lcd-backlight/brightness"
 TW_MAX_BRIGHTNESS := 255
 TW_DEFAULT_BRIGHTNESS := 120
 
-# Storage / USB (uses kernel mtp.gs0 -> /dev/mtp_usb)
+# Storage / USB (stock kernel exposes configfs function mtp.gs0 -> /dev/mtp_usb, NOT ffs.mtp)
 TW_MTP_DEVICE := /dev/mtp_usb
 TW_NO_USB_STORAGE := true
 TW_EXTERNAL_STORAGE_PATH := "/external_sd"

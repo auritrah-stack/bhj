@@ -1,35 +1,31 @@
 # TWRP 11 device tree - Symphony Z35 (MT6765)
 
 Build with `lunch twrp_Z35-eng && mka recoveryimage` (see `.github/workflows/build.yml`).
-Output `recovery.img` is exactly 33554432 bytes (32 MiB), English-only UI.
+Output `recovery.img` must stay under 33554432 bytes (32 MiB), English-only UI.
 
 Before flashing: `fastboot --disable-verity --disable-verification flash vbmeta vbmeta.img`
 then `fastboot flash recovery recovery.img`.
 
-If decryption fails, copy `/vendor/app/mcRegistry/*` from the stock dump to
-`recovery/root/vendor/app/mcRegistry/`.
+## Verified facts (live stock Android + stock vendor fstab)
+- `/metadata` is `md_udc` (mmcblk0p10, ext4). A separate `metadata` partition also exists but is not what stock mounts.
+- `/data` is ext4, FBE v2 (`aes-256-xts:aes-256-cts:v2`), `keydirectory=/metadata/vold/metadata_encryption`. The kernel has no f2fs.
+- super holds `system`, `vendor`, `product`.
+- The kernel exposes configfs functions `mtp.gs0` and `ffs.adb` (no `ffs.mtp`), so MTP uses `/dev/mtp_usb` (`TW_MTP_DEVICE`).
+- Crypto props set in `init.recovery.mt6765.rc`: `ro.product.first_api_level=30`,
+  `ro.crypto.uses_fs_ioc_add_encryption_key=true`, `ro.crypto.volume.filenames_mode=aes-256-cts`.
+  `ro.crypto.dm_default_key.options_format.version` must NOT be set.
 
-## Changes in this revision (from z35diag log)
-- /data: fileencryption flag used `,` before keydirectory, so TWRP parsed the
-  filename mode as `aes-256-cts:v2,keydirectory=...`. Now `;`-separated.
-- /data not mounting, Internal Storage 0 MB: recovery is now told it runs on an
-  Android 11 device (`ro.product.first_api_level=30`). Without it TWRP builds
-  the FBEv2 metadata dm-default-key device with pre-Android-11 options and
-  /data never mounts.
-- MTP: TWRP 11 uses functionfs MTP. The tree now creates `functions/ffs.mtp`,
-  mounts it at `/dev/usb-ffs/mtp`, and has `mtp`, `mtp,adb`, `adb` and
-  `sideload` rules that attach the UDC and publish `sys.usb.state`
-  (`init.recovery.usb.rc`).
-- /system, /vendor: stock images are full, journal-less, read-only ext4. TWRP
-  now mounts them `ro` (a rw mount can't work -> EINVAL/EBUSY).
-- /persist: init mounts it for Trustonic; TWRP's entry now points at the same
-  mount point so it no longer tries a second mount (EBUSY).
-- Trustonic: services get `seclabel u:r:recovery:s0` (fixes "no domain
-  transition" for mcDriverDaemon), exec bits forced in init, /dev/mobicore*
-  perms set, vintf manifest added for keymaster/gatekeeper/tee HALs.
-- Trustonic drivers: the 24 files of the stock `/vendor/app/mcRegistry` are now
-  part of the ramdisk. The old `z35_mcregistry.sh` tried to mount the vendor
-  partition from `/dev/block/bootdevice/by-name/vendor`; that path does not
-  exist on this device and vendor is a logical (super) partition, so the
-  drivers were never found and keymaster could not start.
-- TW_NO_USB_STORAGE added (no f_mass_storage lun on this kernel).
+## Trustonic chain
+mobicore -> tee-1-1 -> keymaster -> gatekeeper (all `user root`, `seclabel u:r:recovery:s0`).
+`/mnt/vendor/persist` and `/mnt/vendor/nvcfg` are mounted by init before `start mobicore`,
+so the TWRP fstab uses those same mount points. VINTF manifest is in both
+`recovery/root/vendor/etc/vintf/` and `recovery/root/system/etc/vintf/`.
+`android.hidl.memory.token@1.0.so` (VNDK v30) is shipped in `recovery/root/system/lib64/`
+and is intentionally NOT in `TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES`.
+
+## Missing binary
+`libMcGatekeeper.so` is not in the tree. Pull it from the phone:
+`adb pull /vendor/lib64/hw/libMcGatekeeper.so recovery/root/vendor/lib64/hw/`
+
+## Not verified
+Nothing here has been built or flashed.

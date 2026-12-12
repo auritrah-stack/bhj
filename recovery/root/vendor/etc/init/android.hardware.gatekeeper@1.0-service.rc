@@ -2,6 +2,6 @@ service vendor.gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-ser
     interface android.hardware.gatekeeper@1.0::IGatekeeper default
     class hal
     disabled
-    user system
-    group system
+    user root
+    group root
     seclabel u:r:recovery:s0

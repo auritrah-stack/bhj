@@ -12,7 +12,7 @@ then `fastboot flash recovery recovery.img`.
 - The bootloader is unlocked (`ro.boot.flash.locked=0`, verified-boot state `orange`), while the live property still reports dm-verity `enforcing`.
 - The physical recovery partition exists: `recovery` is `mmcblk0p2`, 32 MiB. `boot` is `mmcblk0p29`, also 32 MiB; `vendor_boot` is `mmcblk0p30`, 64 MiB. `super` is `mmcblk0p35`, 4 GiB. The configured recovery, boot, and super sizes match the partition table.
 - Dynamic logical partitions are present for `system`, `vendor`, and `product`; all are ext4.
-- Stock mounts `md_udc` (`mmcblk0p10)) at `/metadata`. A separate `metadata` partition (`mmcblk0p11`) exists but is not the block device mounted there. The recovery fstab correctly uses `md_udc`.
+- Stock mounts `md_udc` (`mmcblk0p10`) at `/metadata`. A separate `metadata` partition (`mmcblk0p11`) exists but is not the block device mounted there. The recovery fstab correctly uses `md_udc`.
 - The live `/metadata/vold/metadata_encryption` key directory exists. `/data` is ext4 and mounted with `inlinecrypt`; runtime crypto properties report file-based encryption, `aes-256-cts` filenames, and `ro.crypto.uses_fs_ioc_add_encryption_key=true`. The tree's data entry keeps the FBE v2 policy and points at the observed key directory.
 - `persist` and `nvcfg` are ext4 and stock mounts them at `/mnt/vendor/persist` and `/mnt/vendor/nvcfg` with `nodelalloc,noauto_da_alloc,commit=1`. Recovery init now mirrors those options before starting the Trustonic chain.
 - The registered filesystem list includes ext4 and vfat but not f2fs.

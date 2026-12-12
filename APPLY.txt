@@ -1,4 +1,8 @@
-This file described an older revision (ffs.mtp and dm_default_key v2). Those notes were
-wrong for this device and were removed. See README.md.
-Still needed from the phone (binary, not in git):
-  adb pull /vendor/lib64/hw/libMcGatekeeper.so recovery/root/vendor/lib64/hw/
+The previous instructions concerning ffs.mtp and
+ro.crypto.dm_default_key.options_format.version are obsolete.
+
+The current device tree uses mtp.gs0 and /dev/mtp_usb.
+The dm-default-key options-format property must remain unset.
+
+libMcGatekeeper.so is already included in the repository at:
+recovery/root/vendor/lib64/hw/libMcGatekeeper.so
